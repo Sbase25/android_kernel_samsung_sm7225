@@ -7,6 +7,9 @@
 #ifndef _SDE_DRM_H_
 #define _SDE_DRM_H_
 
+/* OR-ed into a plane zpos by the display HAL to mark the pressed UDFPS layer */
+#define FOD_PRESSED_LAYER_ZORDER	0x20000000u
+
 #include "drm.h"
 
 /* Total number of supported color planes */

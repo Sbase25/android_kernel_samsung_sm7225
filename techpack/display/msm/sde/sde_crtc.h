@@ -402,6 +402,7 @@ struct sde_crtc_state {
 	bool rsc_update;
 	bool bw_control;
 	bool bw_split_vote;
+	bool fod_pressed;
 
 	bool is_ppsplit;
 	struct sde_rect crtc_roi;

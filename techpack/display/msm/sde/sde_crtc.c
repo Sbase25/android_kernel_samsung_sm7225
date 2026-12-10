@@ -1193,8 +1193,8 @@ static int pstate_cmp(const void *a, const void *b)
 	int rc = 0;
 	int pa_zpos, pb_zpos;
 
-	pa_zpos = sde_plane_get_property(pa->sde_pstate, PLANE_PROP_ZPOS);
-	pb_zpos = sde_plane_get_property(pb->sde_pstate, PLANE_PROP_ZPOS);
+	pa_zpos = sde_plane_get_zpos(pa->sde_pstate);
+	pb_zpos = sde_plane_get_zpos(pb->sde_pstate);
 
 	if (pa_zpos != pb_zpos)
 		rc = pa_zpos - pb_zpos;
@@ -1460,8 +1460,7 @@ static void _sde_crtc_blend_setup_mixer(struct drm_crtc *crtc,
 
 		pstates[cnt].sde_pstate = pstate;
 		pstates[cnt].drm_pstate = state;
-		pstates[cnt].stage = sde_plane_get_property(
-				pstates[cnt].sde_pstate, PLANE_PROP_ZPOS);
+		pstates[cnt].stage = sde_plane_get_zpos(pstates[cnt].sde_pstate);
 		pstates[cnt].pipe_id = sde_plane_pipe(plane);
 
 		cnt++;
@@ -4597,6 +4596,7 @@ static int _sde_crtc_check_get_pstates(struct drm_crtc *crtc,
 	if (cstate->num_ds_enabled)
 		mixer_width = mixer_width * cstate->num_ds_enabled;
 
+	cstate->fod_pressed = false;
 	drm_atomic_crtc_state_for_each_plane_state(plane, pstate, state) {
 		if (IS_ERR_OR_NULL(pstate)) {
 			rc = PTR_ERR(pstate);
@@ -4610,9 +4610,10 @@ static int _sde_crtc_check_get_pstates(struct drm_crtc *crtc,
 
 		pstates[*cnt].sde_pstate = to_sde_plane_state(pstate);
 		pstates[*cnt].drm_pstate = pstate;
-		pstates[*cnt].stage = sde_plane_get_property(
-				pstates[*cnt].sde_pstate, PLANE_PROP_ZPOS);
+		pstates[*cnt].stage = sde_plane_get_zpos(pstates[*cnt].sde_pstate);
 		pstates[*cnt].pipe_id = sde_plane_pipe(plane);
+		if (sde_plane_is_fod_pressed(pstates[*cnt].sde_pstate))
+			cstate->fod_pressed = true;
 
 		if (!kms->catalog->has_base_layer)
 			inc_sde_stage = SDE_STAGE_0;

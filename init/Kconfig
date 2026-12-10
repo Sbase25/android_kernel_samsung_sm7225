@@ -939,7 +939,7 @@ config DEBUG_BLK_CGROUP
 	files in a cgroup which can be useful for debugging.
 
 config CGROUP_WRITEBACK
-	bool
+	bool "Cgroup writeback support"
 	depends on MEMCG && BLK_CGROUP
 	default y
 
