@@ -3571,7 +3571,7 @@ static void _sde_plane_install_properties(struct drm_plane *plane,
 	}
 
 	msm_property_install_range(&psde->property_info, "zpos",
-		0x0, 0, zpos_max, zpos_def, PLANE_PROP_ZPOS);
+		0x0, 0, zpos_max | FOD_PRESSED_LAYER_ZORDER, zpos_def, PLANE_PROP_ZPOS);
 
 	msm_property_install_range(&psde->property_info, "alpha",
 		0x0, 0, 255, 255, PLANE_PROP_ALPHA);

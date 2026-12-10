@@ -133,6 +133,17 @@ struct sde_multirect_plane_states {
 #define sde_plane_get_property(S, X) ((S) && ((X) < PLANE_PROP_COUNT) ? \
 	((S)->property_values[(X)].value) : 0)
 
+#ifndef FOD_PRESSED_LAYER_ZORDER
+#define FOD_PRESSED_LAYER_ZORDER 0x20000000u
+#endif
+
+/* zpos without the UDFPS pressed bit */
+#define sde_plane_get_zpos(S) \
+	((u32)sde_plane_get_property(S, PLANE_PROP_ZPOS) & ~FOD_PRESSED_LAYER_ZORDER)
+
+#define sde_plane_is_fod_pressed(S) \
+	(!!((u32)sde_plane_get_property(S, PLANE_PROP_ZPOS) & FOD_PRESSED_LAYER_ZORDER))
+
 /**
  * sde_plane_destroy_fb - destroy fb object and clear fb
  * @state: old plane state

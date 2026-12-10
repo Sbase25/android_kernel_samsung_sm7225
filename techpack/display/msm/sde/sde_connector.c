@@ -832,6 +832,11 @@ int sde_connector_pre_kickoff(struct drm_connector *connector)
 		vdd = display->panel->panel_private;
 		finger_mask_state = sde_connector_get_property(c_conn->base.state,
 				CONNECTOR_PROP_FINGERPRINT_MASK);
+		/* LineageOS UDFPS: the display HAL marks the pressed layer via zpos */
+		if (c_conn->base.state && c_conn->base.state->crtc &&
+				c_conn->base.state->crtc->state &&
+				to_sde_crtc_state(c_conn->base.state->crtc->state)->fod_pressed)
+			finger_mask_state = 1;
 		vdd->finger_mask_updated = false;
 		if (finger_mask_state != vdd->finger_mask) {
 			SDE_ERROR("[FINGER MASK]updated finger mask mode %d\n", finger_mask_state);
