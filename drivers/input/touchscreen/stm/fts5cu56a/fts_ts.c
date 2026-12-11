@@ -2137,6 +2137,8 @@ static u8 fts_event_handler_type_b(struct fts_ts_info *info)
 					input_report_key(info->input_dev, KEY_BLACK_UI_GESTURE, 1);
 					input_sync(info->input_dev);
 					input_report_key(info->input_dev, KEY_BLACK_UI_GESTURE, 0);
+					/* Wake pollers of scrub_pos (LineageOS UDFPS sensor). */
+					sysfs_notify(&info->sec.fac_dev->kobj, NULL, "scrub_pos");
 					break;
 				}
 			}
