@@ -85,12 +85,20 @@ static enum power_supply_property sec_power_props[] = {
 	POWER_SUPPLY_PROP_ONLINE,
 };
 
+static enum power_supply_property sec_usb_props[] = {
+	POWER_SUPPLY_PROP_CURRENT_MAX,
+	POWER_SUPPLY_PROP_VOLTAGE_MAX,
+	POWER_SUPPLY_PROP_ONLINE,
+};
+
 static enum power_supply_property sec_wireless_props[] = {
 	POWER_SUPPLY_PROP_ONLINE,
 	POWER_SUPPLY_PROP_PRESENT,
 };
 
 static enum power_supply_property sec_ac_props[] = {
+	POWER_SUPPLY_PROP_CURRENT_MAX,
+	POWER_SUPPLY_PROP_VOLTAGE_MAX,
 	POWER_SUPPLY_PROP_ONLINE,
 	POWER_SUPPLY_PROP_TEMP,
 };
@@ -5798,6 +5806,18 @@ static int sec_usb_get_property(struct power_supply *psy,
 {
 	struct sec_battery_info *battery = power_supply_get_drvdata(psy);
 
+	/* Report the input limits in uA and uV for Android BatteryMonitor. */
+	if (psp == POWER_SUPPLY_PROP_CURRENT_MAX) {
+		val->intval = clamp_t(int, READ_ONCE(battery->input_current),
+				      0, INT_MAX / 1000) * 1000;
+		return 0;
+	}
+	if (psp == POWER_SUPPLY_PROP_VOLTAGE_MAX) {
+		val->intval = clamp_t(int, READ_ONCE(battery->input_voltage),
+				      0, INT_MAX / 1000000) * 1000000;
+		return 0;
+	}
+
 	if (psp != POWER_SUPPLY_PROP_ONLINE)
 		return -EINVAL;
 
@@ -5872,6 +5892,15 @@ static int sec_ac_get_property(struct power_supply *psy,
 		}
 		if (lpcharge && (battery->misc_event & BATT_MISC_EVENT_UNDEFINED_RANGE_TYPE))
 			val->intval = 1;
+		break;
+	/* Report the input limits in uA and uV for Android BatteryMonitor. */
+	case POWER_SUPPLY_PROP_CURRENT_MAX:
+		val->intval = clamp_t(int, READ_ONCE(battery->input_current),
+				      0, INT_MAX / 1000) * 1000;
+		break;
+	case POWER_SUPPLY_PROP_VOLTAGE_MAX:
+		val->intval = clamp_t(int, READ_ONCE(battery->input_voltage),
+				      0, INT_MAX / 1000000) * 1000000;
 		break;
 	case POWER_SUPPLY_PROP_TEMP:
 		val->intval = battery->chg_temp;
@@ -7440,8 +7469,8 @@ static const struct power_supply_desc battery_power_supply_desc = {
 static const struct power_supply_desc usb_power_supply_desc = {
 	.name = "usb",
 	.type = POWER_SUPPLY_TYPE_USB,
-	.properties = sec_power_props,
-	.num_properties = ARRAY_SIZE(sec_power_props),
+	.properties = sec_usb_props,
+	.num_properties = ARRAY_SIZE(sec_usb_props),
 	.get_property = sec_usb_get_property,
 };
 
