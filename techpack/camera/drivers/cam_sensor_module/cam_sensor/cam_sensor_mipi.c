@@ -243,6 +243,14 @@ void cam_mipi_update_info(struct cam_sensor_ctrl_t *s_ctrl)
 		s_ctrl->mipi_clock_index_new = 0;
 	}
 
+	/*
+	 * In the full size mode the IFE overflows on the first frame at
+	 * 1849.6 Mhz. Always use 1708.8 Mhz, whatever the RF channel is.
+	 */
+	if (s_ctrl->sensordata->slave_info.sensor_id == SENSOR_ID_IMX682 &&
+		s_ctrl->sensor_mode == ModeRemosaic)
+		s_ctrl->mipi_clock_index_new = 0;
+
 #if defined(CONFIG_SEC_FACTORY)
 	s_ctrl->mipi_clock_index_new = 0;//only for factory
 #endif
