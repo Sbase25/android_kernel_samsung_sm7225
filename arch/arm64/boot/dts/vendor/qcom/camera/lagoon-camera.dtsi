@@ -373,6 +373,7 @@
 				<&apps_smmu 0x840 0x0>,
 				<&apps_smmu 0x860 0xc0>,
 				<&apps_smmu 0x880 0x0>;
+			qcom,iommu-faults = "non-fatal";
 			label = "ife";
 			qcom,iommu-dma-addr-pool = <0x7400000 0xd8c00000>;
 			ife_iova_mem_map: iova-mem-map {
