@@ -855,7 +855,8 @@ static void et7xx_work_func_debug(struct work_struct *work)
 	pr_info("ldo: %d, sleep: %d, tz: %d, spi_value: 0x%x, type: %s\n",
 		etspi->ldo_enabled, gpio_get_value(etspi->sleepPin),
 		etspi->tz_mode, etspi->spi_value,
-		sensor_status[etspi->sensortype + 2]);
+		etspi->sensortype > 0 ? sensor_status[3] :
+					sensor_status[etspi->sensortype + 2]);
 }
 
 static struct et7xx_data *alloc_platformdata(struct device *dev)
