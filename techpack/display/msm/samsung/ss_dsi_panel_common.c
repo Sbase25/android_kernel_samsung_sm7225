@@ -3359,6 +3359,7 @@ int ss_panel_off_post(struct samsung_display_driver_data *vdd)
 
 	if (vdd->finger_mask)
 		vdd->finger_mask = false;
+	WRITE_ONCE(vdd->finger_mask_request, false);
 
 	/* To prevent panel off without finger off */
 	if (vdd->br_info.common_br.finger_mask_hbm_on)

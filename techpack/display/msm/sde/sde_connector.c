@@ -827,7 +827,9 @@ int sde_connector_pre_kickoff(struct drm_connector *connector)
 	SDE_EVT32_VERBOSE(connector->base.id);
 
 #if defined(CONFIG_DISPLAY_SAMSUNG)
-	if (c_conn->connector_type == DRM_MODE_CONNECTOR_DSI) {
+	if (c_conn->connector_type == DRM_MODE_CONNECTOR_DSI &&
+			!READ_ONCE(((struct samsung_display_driver_data *)
+			display->panel->panel_private)->finger_mask_request_busy)) {
 		/* SAMSUNG_FINGERPRINT */
 		vdd = display->panel->panel_private;
 		finger_mask_state = sde_connector_get_property(c_conn->base.state,
@@ -836,6 +838,9 @@ int sde_connector_pre_kickoff(struct drm_connector *connector)
 		if (c_conn->base.state && c_conn->base.state->crtc &&
 				c_conn->base.state->crtc->state &&
 				to_sde_crtc_state(c_conn->base.state->crtc->state)->fod_pressed)
+			finger_mask_state = 1;
+		/* The fingerprint HAL switched the mask itself, keep it on */
+		if (READ_ONCE(vdd->finger_mask_request))
 			finger_mask_state = 1;
 		vdd->finger_mask_updated = false;
 		if (finger_mask_state != vdd->finger_mask) {

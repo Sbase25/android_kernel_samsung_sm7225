@@ -4583,6 +4583,67 @@ static ssize_t ss_finger_hbm_updated_show(struct device *dev,
 	return strlen(buf);
 }
 
+/*
+ * Switches the finger mask right away. For systems whose display HAL can't mark
+ * the layer of a pressed fingerprint sensor, so that the fingerprint HAL can do it.
+ */
+static ssize_t ss_finger_mask_request_store(struct device *dev,
+		struct device_attribute *attr, const char *buf, size_t size)
+{
+	static DEFINE_MUTEX(request_lock);
+	struct samsung_display_driver_data *vdd =
+		(struct samsung_display_driver_data *)dev_get_drvdata(dev);
+	ssize_t ret = size;
+	bool on;
+
+	if (IS_ERR_OR_NULL(vdd))
+		return -ENODEV;
+
+	if (!vdd->support_optical_fingerprint || kstrtobool(buf, &on))
+		return -EINVAL;
+
+	mutex_lock(&request_lock);
+
+	if (on == READ_ONCE(vdd->finger_mask_request))
+		goto unlock;
+
+	if (!ss_is_ready_to_send_cmd(vdd) || ss_is_panel_lpm(vdd)) {
+		LCD_INFO(vdd, "panel isn't on (%d), skip finger mask %d\n", vdd->panel_state, on);
+		WRITE_ONCE(vdd->finger_mask_request, false);
+		ret = on ? -EAGAIN : size;
+		goto unlock;
+	}
+
+	/* A frame commit must not clear finger_mask_updated in the meantime */
+	WRITE_ONCE(vdd->finger_mask_request_busy, true);
+	/* Pairs with the check in sde_connector_pre_kickoff() */
+	smp_mb();
+	WRITE_ONCE(vdd->finger_mask_request, on);
+	if (vdd->finger_mask != on) {
+		vdd->finger_mask = on;
+		vdd->finger_mask_updated = true;
+		ss_brightness_dcs(vdd, 0, on ? BACKLIGHT_FINGERMASK_ON : BACKLIGHT_FINGERMASK_OFF);
+	}
+	WRITE_ONCE(vdd->finger_mask_request_busy, false);
+
+unlock:
+	mutex_unlock(&request_lock);
+
+	return ret;
+}
+
+static ssize_t ss_finger_mask_request_show(struct device *dev,
+		struct device_attribute *attr, char *buf)
+{
+	struct samsung_display_driver_data *vdd =
+		(struct samsung_display_driver_data *)dev_get_drvdata(dev);
+
+	if (IS_ERR_OR_NULL(vdd))
+		return -ENODEV;
+
+	return scnprintf(buf, PAGE_SIZE, "%d\n", vdd->finger_mask_request);
+}
+
 static ssize_t ss_fp_green_circle_store(struct device *dev,
 		struct device_attribute *attr, const char *buf, size_t size)
 {
@@ -5598,6 +5659,7 @@ static DEVICE_ATTR(dia, S_IRUGO | S_IWUSR | S_IWGRP, NULL, ss_dia_store);
 /* SAMSUNG_FINGERPRINT */
 static DEVICE_ATTR(mask_brightness, S_IRUGO | S_IWUSR | S_IWGRP, NULL, ss_finger_hbm_store);
 static DEVICE_ATTR(actual_mask_brightness, S_IRUGO | S_IWUSR | S_IWGRP, ss_finger_hbm_updated_show, NULL);
+static DEVICE_ATTR(finger_mask_request, S_IRUGO | S_IWUSR | S_IWGRP, ss_finger_mask_request_show, ss_finger_mask_request_store);
 static DEVICE_ATTR(fp_green_circle, S_IRUGO | S_IWUSR | S_IWGRP, NULL, ss_fp_green_circle_store);
 
 static DEVICE_ATTR(conn_det, S_IRUGO | S_IWUSR | S_IWGRP, ss_ub_con_det_show, ss_ub_con_det_store);
@@ -5688,6 +5750,7 @@ static struct attribute *panel_sysfs_attributes[] = {
 	&dev_attr_partial_disp.attr,
 	&dev_attr_mask_brightness.attr,
 	&dev_attr_actual_mask_brightness.attr,
+	&dev_attr_finger_mask_request.attr,
 	&dev_attr_fp_green_circle.attr,
 	&dev_attr_conn_det.attr,
 	&dev_attr_dia.attr,
